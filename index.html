@@ -56,8 +56,9 @@
         <button id="newBtn">🔮 Ещё предсказание</button>
     </div>
 
-    <script>
+        <script>
         const tg = window.Telegram.WebApp;
+        tg.ready();
         tg.expand();
 
         let currentImageUrl = "";
