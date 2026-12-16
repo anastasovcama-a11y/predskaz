@@ -38,12 +38,14 @@ async def index():
     return FileResponse("static/index.html")
 
 
+from fastapi.concurrency import run_in_threadpool
+
 @app.get("/api/prediction")
 async def get_prediction():
     text = random.choice(PREDICTIONS)
     filename = f"{uuid.uuid4().hex}.png"
     path = os.path.join(GENERATED_DIR, filename)
-    generate_image(text, path)
+    await run_in_threadpool(generate_image, text, path)
     return {"text": text, "image_url": f"/generated/{filename}"}
 
 
