@@ -6,18 +6,10 @@
     <title>Предсказание 2027</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root {
-            --bg: #121623;
-            --card: #1c2238;
-            --accent: #ffd978;
-            --btn-blue: #2AABEE;
-            --btn-green: #34C759;
-            --btn-yellow: #FFD60A;
-        }
         * { box-sizing: border-box; }
         body {
             margin: 0;
-            background: var(--bg);
+            background: #121623;
             color: #fff;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             display: flex;
@@ -30,7 +22,7 @@
         .card {
             width: 100%;
             max-width: 420px;
-            background: var(--card);
+            background: #1c2238;
             border-radius: 20px;
             padding: 16px;
             box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
@@ -72,9 +64,9 @@
             transition: transform 0.1s, opacity 0.2s;
         }
         button:active { transform: scale(0.97); }
-        #shareStory { background: var(--btn-blue); color: #fff; }
-        #shareChat { background: var(--btn-green); color: #fff; }
-        #newBtn { background: var(--btn-yellow); color: #000; }
+        #shareStory { background: #2AABEE; color: #fff; }
+        #shareChat { background: #34C759; color: #fff; }
+        #newBtn { background: #FFD60A; color: #000; }
     </style>
 </head>
 <body>
@@ -97,10 +89,6 @@
         const tg = window.Telegram.WebApp;
         tg.ready();
         tg.expand();
-
-        if (tg.themeParams.bg_color) {
-            document.body.style.background = tg.themeParams.bg_color;
-        }
 
         let currentImageUrl = "";
         const imgEl = document.getElementById("image");
@@ -126,6 +114,10 @@
         document.getElementById("newBtn").onclick = loadPrediction;
 
         document.getElementById("shareStory").onclick = () => {
+            if (!tg.isVersionAtLeast("7.8") || typeof tg.shareStory !== "function") {
+                alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
+                return;
+            }
             tg.shareStory({
                 media_url: currentImageUrl,
                 text: "Моё предсказание на 2027 год 🚗",
@@ -136,11 +128,37 @@
             });
         };
 
-        document.getElementById("shareChat").onclick = () => {
-            tg.shareToChat({
-                url: currentImageUrl,
-                text: "Моё предсказание на 2027 год 🚗"
-            });
+        document.getElementById("shareChat").onclick = async () => {
+            if (!tg.isVersionAtLeast("8.0") || typeof tg.shareMessage !== "function") {
+                alert("Обновите Telegram до версии 8.0+, чтобы поделиться в чате");
+                return;
+            }
+
+            const userId = tg.initDataUnsafe?.user?.id;
+            if (!userId) {
+                alert("Не удалось определить пользователя");
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/prepare_share", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        image_url: currentImageUrl,
+                        user_id: userId
+                    })
+                });
+                const data = await res.json();
+                if (data.prepared_message_id) {
+                    tg.shareMessage(data.prepared_message_id);
+                } else {
+                    alert("Не удалось подготовить сообщение: " + (data.error || "неизвестная ошибка"));
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Ошибка при подготовке сообщения");
+            }
         };
 
         imgEl.onload = () => {
