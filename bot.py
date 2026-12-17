@@ -12,7 +12,7 @@ import uvicorn
 
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
-from aiogram.types import WebAppInfo
+from aiogram.types import WebAppInfo, InlineQueryResultPhoto
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from predictions import PREDICTIONS
@@ -33,13 +33,14 @@ dp = Dispatcher()
 
 app = FastAPI()
 
-# Логирование входящих запросов — чтобы видеть, доходят ли они до FastAPI
+
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     print(f"INCOMING: {request.method} {request.url.path}", flush=True)
     response = await call_next(request)
     print(f"RESPONSE: {response.status_code}", flush=True)
     return response
+
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/generated", StaticFiles(directory=GENERATED_DIR), name="generated")
@@ -64,6 +65,31 @@ async def get_prediction():
     return {"text": text, "image_url": f"/generated/{filename}"}
 
 
+@app.post("/api/prepare_share")
+async def prepare_share(payload: dict):
+    image_url = payload.get("image_url", "")
+    user_id = payload.get("user_id")
+
+    if not image_url or not user_id:
+        return {"error": "missing image_url or user_id"}
+
+    result = InlineQueryResultPhoto(
+        id="1",
+        photo_url=image_url,
+        thumbnail_url=image_url,
+        caption="Моё предсказание на 2027 год 🚗"
+    )
+
+    prepared = await bot.save_prepared_inline_message(
+        user_id=int(user_id),
+        result=result,
+        allow_user_chats=True,
+        allow_group_chats=True,
+        allow_bot_chats=False,
+    )
+    return {"prepared_message_id": prepared.id}
+
+
 @dp.message(Command("start"))
 async def start(message):
     kb = InlineKeyboardBuilder()
@@ -80,7 +106,6 @@ def run_server():
 
 
 async def main():
-    # HTTP-сервер в отдельном потоке — BotHost точно увидит открытый порт
     threading.Thread(target=run_server, daemon=True).start()
     await dp.start_polling(bot)
 
