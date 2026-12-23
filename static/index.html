@@ -113,15 +113,10 @@
                 imgEl.style.opacity = "1";
             }
         }
-                     document.getElementById("shareStory").onclick = () => {
-            // Собираем строку вручную из частей, чтобы точно не было объекта
-            let mediaUrl = "";
+                           document.getElementById("shareStory").onclick = () => {
+            const mediaUrl = String(currentImageUrlPng || currentImageUrl || "");
 
-            if (typeof currentImageUrlPng === "string" && currentImageUrlPng.startsWith("http")) {
-                mediaUrl = currentImageUrlPng;
-            } else if (typeof currentImageUrl === "string" && currentImageUrl.startsWith("http")) {
-                mediaUrl = currentImageUrl;
-            } else {
+            if (!mediaUrl.startsWith("http")) {
                 alert("Картинка ещё не загрузилась");
                 return;
             }
@@ -130,6 +125,16 @@
                 alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
                 return;
             }
+
+            try {
+                const finalUrl = new URL(mediaUrl).href;
+                tg.shareToStory({
+                    media_url: finalUrl
+                });
+            } catch (e) {
+                alert("Ошибка URL: " + e.message);
+            }
+        };
 
             // Принудительно строка
             const finalUrl = String(mediaUrl);
