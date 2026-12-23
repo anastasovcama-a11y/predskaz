@@ -1,157 +1,123 @@
-import asyncio
 import os
 import random
-import uuid
-
-from fastapi import FastAPI, Request
-from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
-import uvicorn
-
-from aiogram import Bot, Dispatcher, types
-from aiogram.filters import Command
-from aiogram.types import (
-    WebAppInfo,
-    InlineQueryResultPhoto,
-    InlineKeyboardMarkup,
-    InlineKeyboardButton,
-)
-from aiogram.utils.keyboard import InlineKeyboardBuilder
-from aiogram.exceptions import TelegramBadRequest
-
-from predictions import PREDICTIONS
-from image_gen import generate_image
-
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "")
-PORT = int(os.environ.get("PORT", "8000"))
+import textwrap
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(BASE_DIR, "static")
-GENERATED_DIR = os.path.join(BASE_DIR, "generated")
-os.makedirs(STATIC_DIR, exist_ok=True)
-os.makedirs(GENERATED_DIR, exist_ok=True)
-
-bot = Bot(token=BOT_TOKEN)
-dp = Dispatcher()
-
-app = FastAPI()
+FONT_PATH_BOLD = os.path.join(BASE_DIR, "fonts", "DejaVuSans-Bold.ttf")
+FONT_PATH_REGULAR = os.path.join(BASE_DIR, "fonts", "DejaVuSans.ttf")
+BG_DIR = os.path.join(BASE_DIR, "backgrounds")
 
 
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
-    print(f"INCOMING: {request.method} {request.url.path}", flush=True)
-    response = await call_next(request)
-    print(f"RESPONSE: {response.status_code}", flush=True)
-    return response
-
-
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
-
-@app.get("/")
-async def index():
-    return FileResponse(os.path.join(STATIC_DIR, "index.html"))
-
-
-@app.get("/health")
-async def health():
-    return {"ok": True}
-
-
-@app.get("/api/prediction")
-async def get_prediction():
-    text = random.choice(PREDICTIONS)
-    filename = f"{uuid.uuid4().hex}.jpg"
-    path = os.path.join(GENERATED_DIR, filename)
-    await run_in_threadpool(generate_image, text, path)
-       return {
-        "text": text,
-        "image_url": f"/generated/{filename}",
-        "image_url_png": f"/generated/{filename.replace('.jpg', '.png')}"
-    }
-
-
-@app.get("/generated/{filename}")
-async def get_generated(filename: str):
-    path = os.path.join(GENERATED_DIR, filename)
-    if not os.path.exists(path):
-        return {"error": "not found", "path": path}
-    return FileResponse(
-        path,
-        media_type="image/jpeg",
-        headers={"Cache-Control": "public, max-age=86400"}
-    )
-
-
-@app.post("/api/prepare_share")
-async def prepare_share(payload: dict):
-    image_url = payload.get("image_url", "")
-    user_id = payload.get("user_id")
-
-    if not image_url or not user_id:
-        return {"error": "missing image_url or user_id"}
-
-    filename = image_url.rsplit("/", 1)[-1]
-    thumb_url = f"{str(image_url).rsplit('/', 1)[0]}/thumb_{filename}"
-
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="🔮 Получить своё предсказание",
-                    url="https://t.me/Predskazcordiant_bot"
-                )
-            ]
-        ]
-    )
-
-    result = InlineQueryResultPhoto(
-        id="1",
-        photo_url=image_url,
-        thumbnail_url=thumb_url,
-        caption="Моё предсказание на 2027 год 🚗",
-        reply_markup=kb
-    )
-
+def _load_font(path, size):
     try:
-        prepared = await bot.save_prepared_inline_message(
-            user_id=int(user_id),
-            result=result,
-            allow_user_chats=True,
-            allow_group_chats=True,
-            allow_bot_chats=False,
+        return ImageFont.truetype(path, size)
+    except Exception:
+        return ImageFont.load_default()
+
+
+def _fit_text(draw, text, font_path, max_width, start_size=62, min_size=36):
+    size = start_size
+    while size >= min_size:
+        font = _load_font(font_path, size)
+        lines = textwrap.wrap(text, width=22)
+        if all(draw.textlength(line, font=font) <= max_width for line in lines):
+            return font, lines, size
+        size -= 4
+    return _load_font(font_path, min_size), textwrap.wrap(text, width=22), min_size
+
+
+def _pick_background():
+    if not os.path.isdir(BG_DIR):
+        return None
+    files = [
+        f for f in os.listdir(BG_DIR)
+        if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))
+    ]
+    if not files:
+        return None
+    return os.path.join(BG_DIR, random.choice(files))
+
+
+def generate_image(text: str, output_path: str):
+    W, H = 1080, 1920
+
+    bg_path = _pick_background()
+    if bg_path:
+        base = Image.open(bg_path).convert("RGB")
+        base = ImageOps.fit(base, (W, H), method=Image.LANCZOS)
+        img = base.convert("RGBA")
+        dark = Image.new("RGBA", (W, H), (0, 0, 0, 120))
+        img = Image.alpha_composite(img, dark)
+    else:
+        img = Image.new("RGBA", (W, H), (16, 20, 36, 255))
+
+    draw = ImageDraw.Draw(img)
+
+    font_title = _load_font(FONT_PATH_BOLD, 54)
+    font_small = _load_font(FONT_PATH_REGULAR, 22)
+
+    title1 = "ПРЕДСКАЗАНИЕ"
+    title2 = "на 2027 год 🚗"
+    for dx, dy in [(-2, -2), (2, 2), (-2, 2), (2, -2)]:
+        draw.text((W // 2 + dx, 170 + dy), title1, font=font_title, fill=(0, 0, 0), anchor="mm")
+    draw.text((W // 2, 170), title1, font=font_title, fill=(255, 220, 120), anchor="mm")
+
+    for dx, dy in [(-2, -2), (2, 2), (-2, 2), (2, -2)]:
+        draw.text((W // 2 + dx, 250 + dy), title2, font=font_title, fill=(0, 0, 0), anchor="mm")
+    draw.text((W // 2, 250), title2, font=font_title, fill=(255, 255, 255), anchor="mm")
+
+    font_text, lines, _ = _fit_text(draw, text, FONT_PATH_BOLD, W - 160)
+    line_height = font_text.size + 26
+    total_height = len(lines) * line_height
+    y = (H - total_height) // 2
+
+    for line in lines:
+        for dx, dy in [(-2, -2), (2, 2), (-2, 2), (2, -2)]:
+            draw.text((W // 2 + dx, y + dy), line, font=font_text, fill=(0, 0, 0), anchor="mm")
+        draw.text((W // 2, y), line, font=font_text, fill=(255, 255, 255), anchor="mm")
+        y += line_height
+
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    odraw = ImageDraw.Draw(overlay)
+
+    disclaimer_lines = [
+        "Информация носит развлекательный характер",
+        "и не должна использоваться для принятия важных жизненных решений.",
+    ]
+
+    plate_height = 170
+    odraw.rectangle([(0, H - plate_height), (W, H)], fill=(0, 0, 0, 150))
+
+    line_spacing = 44
+    start_y = H - plate_height // 2 - (len(disclaimer_lines) - 1) * line_spacing // 2
+
+    for i, line in enumerate(disclaimer_lines):
+        odraw.text(
+            (W // 2, start_y + i * line_spacing),
+            line,
+            font=font_small,
+            fill=(255, 255, 255, 210),
+            anchor="mm",
         )
-        return {"prepared_message_id": prepared.id}
-    except TelegramBadRequest as e:
-        if "USER_ID_INVALID" in str(e):
-            return {"error": "need_bot", "detail": "Сначала нажмите /start в боте"}
-        return {"error": "telegram_error", "detail": str(e)}
-    except Exception as e:
-        return {"error": "unknown", "detail": str(e)}
 
+    img = Image.alpha_composite(img, overlay)
 
-@dp.message(Command("start"))
-async def start(message: types.Message):
-    kb = InlineKeyboardBuilder()
-    url = WEBAPP_URL or "https://example.com"
-    kb.button(text="🔮 Получить предсказание", web_app=WebAppInfo(url=url))
-    await message.answer(
-        "Привет! Нажми кнопку, чтобы получить предсказание на 2027 год 🚗",
-        reply_markup=kb.as_markup()
+    # Ресайз до 720x1280
+    final = img.convert("RGB").resize((720, 1280), Image.LANCZOS)
+
+    # JPEG — для чата и Mini App
+    final.save(output_path, "JPEG", quality=85, optimize=True)
+
+    # PNG — для истории
+    png_path = output_path.replace(".jpg", ".png")
+    final.save(png_path, "PNG", optimize=True)
+
+    # Thumbnail 320x568 (JPEG)
+    thumb_path = os.path.join(
+        os.path.dirname(output_path),
+        "thumb_" + os.path.basename(output_path),
     )
+    final.resize((320, 568), Image.LANCZOS).save(thumb_path, "JPEG", quality=70, optimize=True)
 
-
-async def main():
-    print("aiogram version:", __import__("aiogram").__version__, flush=True)
-    config = uvicorn.Config(app, host="0.0.0.0", port=PORT, log_level="info")
-    server = uvicorn.Server(config)
-    await asyncio.gather(
-        server.serve(),
-        dp.start_polling(bot),
-    )
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
+    return output_path
