@@ -113,13 +113,18 @@
                 imgEl.style.opacity = "1";
             }
         }
-                           document.getElementById("shareStory").onclick = () => {
-            const mediaUrl = String(currentImageUrlPng || currentImageUrl || "");
 
-            if (!mediaUrl.startsWith("http")) {
+        document.getElementById("newBtn").onclick = loadPrediction;
+
+        document.getElementById("shareStory").onclick = () => {
+            const mediaUrl = currentImageUrlPng || currentImageUrl;
+
+            if (!mediaUrl || typeof mediaUrl !== "string") {
                 alert("Картинка ещё не загрузилась");
                 return;
             }
+
+            alert("mediaUrl = " + mediaUrl + "\ntype = " + typeof mediaUrl);
 
             if (!tg.isVersionAtLeast("7.8") || typeof tg.shareToStory !== "function") {
                 alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
@@ -127,30 +132,14 @@
             }
 
             try {
-                const finalUrl = new URL(mediaUrl).href;
                 tg.shareToStory({
-                    media_url: finalUrl
+                    media_url: mediaUrl,
+                    text: "Моё предсказание на 2027 год от Cordiant🚗"
                 });
             } catch (e) {
-                alert("Ошибка URL: " + e.message);
+                alert("Ошибка shareToStory: " + e.message);
             }
         };
-
-            // Принудительно строка
-            const finalUrl = String(mediaUrl);
-
-            tg.shareToStory({
-                media_url: finalUrl,
-                text: "Моё предсказание на 2027 год от Cordiant🚗",
-                widget_link: {
-                    url: "https://t.me/Predskazcordiant_bot",
-                    name: "Получить своё"
-                }
-            });
-        };
-        document.getElementById("newBtn").onclick = loadPrediction;
-
-   
 
         document.getElementById("shareChat").onclick = async () => {
             if (!tg.isVersionAtLeast("8.0") || typeof tg.shareMessage !== "function") {
