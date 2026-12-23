@@ -103,13 +103,15 @@ def generate_image(text: str, output_path: str):
 
     img = Image.alpha_composite(img, overlay)
 
+    # Основная версия для Mini App и чата — JPEG 720x1280
     final = img.convert("RGB").resize((720, 1280), Image.LANCZOS)
-
     final.save(output_path, "JPEG", quality=85, optimize=True)
 
+    # Версия для истории — PNG 512x910, лёгкий
     png_path = output_path.replace(".jpg", ".png")
-    final.save(png_path, "PNG", optimize=True)
+    final.resize((512, 910), Image.LANCZOS).save(png_path, "PNG", optimize=True)
 
+    # Thumbnail для превью в чате — JPEG 320x568
     thumb_path = os.path.join(
         os.path.dirname(output_path),
         "thumb_" + os.path.basename(output_path),
