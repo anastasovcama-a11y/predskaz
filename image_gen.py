@@ -78,7 +78,6 @@ def generate_image(text: str, output_path: str):
         draw.text((W // 2, y), line, font=font_text, fill=(255, 255, 255), anchor="mm")
         y += line_height
 
-    # Дисклеймер в две строки
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     odraw = ImageDraw.Draw(overlay)
 
@@ -104,5 +103,16 @@ def generate_image(text: str, output_path: str):
 
     img = Image.alpha_composite(img, overlay)
 
-    img.convert("RGB").save(output_path, "PNG")
+    # Ресайз до 720x1280 и сохранение в JPEG
+    final = img.convert("RGB").resize((720, 1280), Image.LANCZOS)
+    final.save(output_path, "JPEG", quality=85, optimize=True)
+
+    # Отдельный thumbnail 320x568
+    thumb_path = output_path.replace(".jpg", "_thumb.jpg").replace("generated", "generated")
+    thumb_path = os.path.join(
+        os.path.dirname(output_path),
+        "thumb_" + os.path.basename(output_path)
+    )
+    final.resize((320, 568), Image.LANCZOS).save(thumb_path, "JPEG", quality=70, optimize=True)
+
     return output_path
