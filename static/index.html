@@ -113,34 +113,33 @@
                 imgEl.style.opacity = "1";
             }
         }
-
-        document.getElementById("newBtn").onclick = loadPrediction;
-
-     document.getElementById("shareStory").onclick = () => {
+document.getElementById("shareStory").onclick = () => {
     const mediaUrl = currentImageUrlPng || currentImageUrl;
 
     if (!mediaUrl || typeof mediaUrl !== "string") {
         alert("Картинка ещё не загрузилась");
         return;
     }
+
     if (!tg.isVersionAtLeast("7.8") || typeof tg.shareToStory !== "function") {
         alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
         return;
     }
 
-    try {
-        tg.postEvent("web_app_share_to_story", {
-            media_url: mediaUrl,
-            text: "Моё предсказание на 2027 год от Cordiant🚗",
-            widget_link: {
-                url: "https://t.me/Predskazcordiant_bot",
-                name: "Получить своё"
-            }
-        });
-    } catch (e) {
-        alert("Ошибка вызова postEvent: " + e.message);
-    }
+    alert("mediaUrl = " + mediaUrl); // временно, чтобы увидеть, что уходит
+
+    tg.shareToStory({
+        media_url: mediaUrl,
+        text: "Моё предсказание на 2027 год от Cordiant🚗",
+        widget_link: {
+            url: "https://t.me/Predskazcordiant_bot",
+            name: "Получить своё"
+        }
+    });
 };
+        document.getElementById("newBtn").onclick = loadPrediction;
+
+   
 
         document.getElementById("shareChat").onclick = async () => {
             if (!tg.isVersionAtLeast("8.0") || typeof tg.shareMessage !== "function") {
