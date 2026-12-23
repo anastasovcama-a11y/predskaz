@@ -43,7 +43,6 @@ async def log_requests(request: Request, call_next):
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/generated", StaticFiles(directory=GENERATED_DIR), name="generated")
 
 
 @app.get("/")
@@ -63,6 +62,14 @@ async def get_prediction():
     path = os.path.join(GENERATED_DIR, filename)
     await run_in_threadpool(generate_image, text, path)
     return {"text": text, "image_url": f"/generated/{filename}"}
+
+
+@app.get("/generated/{filename}")
+async def get_generated(filename: str):
+    path = os.path.join(GENERATED_DIR, filename)
+    if not os.path.exists(path):
+        return {"error": "not found", "path": path}
+    return FileResponse(path, media_type="image/png")
 
 
 @app.post("/api/prepare_share")
@@ -110,5 +117,7 @@ async def main():
     await dp.start_polling(bot)
 
 
+if __name__ == "__main__":
+    asyncio.run(main())
 if __name__ == "__main__":
     asyncio.run(main())
