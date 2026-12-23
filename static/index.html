@@ -100,9 +100,9 @@
             try {
                 const res = await fetch("/api/prediction");
                 const data = await res.json();
-                const fullUrl = window.location.origin + data.image_url;
-                currentImageUrl = fullUrl;
-                imgEl.src = fullUrl;
+                const url = String(window.location.origin + data.image_url);
+                currentImageUrl = url;
+                imgEl.src = url;
             } catch (e) {
                 console.error(e);
             } finally {
@@ -114,7 +114,7 @@
         document.getElementById("newBtn").onclick = loadPrediction;
 
         document.getElementById("shareStory").onclick = () => {
-            if (!currentImageUrl) {
+            if (!currentImageUrl || typeof currentImageUrl !== "string") {
                 alert("Картинка ещё не загрузилась");
                 return;
             }
