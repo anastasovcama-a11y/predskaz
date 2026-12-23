@@ -63,7 +63,7 @@ async def health():
 @app.get("/api/prediction")
 async def get_prediction():
     text = random.choice(PREDICTIONS)
-    filename = f"{uuid.uuid4().hex}.png"
+    filename = f"{uuid.uuid4().hex}.jpg"
     path = os.path.join(GENERATED_DIR, filename)
     await run_in_threadpool(generate_image, text, path)
     return {"text": text, "image_url": f"/generated/{filename}"}
@@ -74,7 +74,11 @@ async def get_generated(filename: str):
     path = os.path.join(GENERATED_DIR, filename)
     if not os.path.exists(path):
         return {"error": "not found", "path": path}
-    return FileResponse(path, media_type="image/png")
+    return FileResponse(
+        path,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "public, max-age=86400"}
+    )
 
 
 @app.post("/api/prepare_share")
@@ -84,6 +88,9 @@ async def prepare_share(payload: dict):
 
     if not image_url or not user_id:
         return {"error": "missing image_url or user_id"}
+
+    filename = image_url.rsplit("/", 1)[-1]
+    thumb_url = f"{str(image_url).rsplit('/', 1)[0]}/thumb_{filename}"
 
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -99,7 +106,7 @@ async def prepare_share(payload: dict):
     result = InlineQueryResultPhoto(
         id="1",
         photo_url=image_url,
-        thumbnail_url=image_url,
+        thumbnail_url=thumb_url,
         caption="Моё предсказание на 2027 год 🚗",
         reply_markup=kb
     )
