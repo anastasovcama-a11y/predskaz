@@ -9,9 +9,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 
-from aiogram import Bot, Dispatcher
+from aiogram import Bot, Dispatcher, types
 from aiogram.filters import Command
-from aiogram.types import WebAppInfo, InlineQueryResultPhoto
+from aiogram.types import (
+    WebAppInfo,
+    InlineQueryResultPhoto,
+    InlineKeyboardMarkup,
+    InlineKeyboardButton,
+)
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.exceptions import TelegramBadRequest
 
@@ -80,11 +85,23 @@ async def prepare_share(payload: dict):
     if not image_url or not user_id:
         return {"error": "missing image_url or user_id"}
 
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🔮 Получить своё предсказание",
+                    url="https://t.me/Predskazcordiant_bot"
+                )
+            ]
+        ]
+    )
+
     result = InlineQueryResultPhoto(
         id="1",
         photo_url=image_url,
         thumbnail_url=image_url,
-        caption="Моё предсказание на 2027 год 🚗"
+        caption="Моё предсказание на 2027 год 🚗",
+        reply_markup=kb
     )
 
     try:
@@ -105,7 +122,7 @@ async def prepare_share(payload: dict):
 
 
 @dp.message(Command("start"))
-async def start(message):
+async def start(message: types.Message):
     kb = InlineKeyboardBuilder()
     url = WEBAPP_URL or "https://example.com"
     kb.button(text="🔮 Получить предсказание", web_app=WebAppInfo(url=url))
