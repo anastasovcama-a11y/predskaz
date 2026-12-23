@@ -156,8 +156,10 @@
                 const data = await res.json();
                 if (data.prepared_message_id) {
                     tg.shareMessage(data.prepared_message_id);
+                } else if (data.error === "need_bot") {
+                    alert("Сначала нажмите /start в боте, затем попробуйте снова");
                 } else {
-                    alert("Не удалось подготовить сообщение: " + (data.error || "неизвестная ошибка"));
+                    alert("Не удалось подготовить сообщение: " + (data.detail || data.error || "неизвестная ошибка"));
                 }
             } catch (e) {
                 console.error(e);
