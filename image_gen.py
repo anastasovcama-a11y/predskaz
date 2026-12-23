@@ -28,7 +28,6 @@ def _fit_text(draw, text, font_path, max_width, start_size=62, min_size=36):
 
 
 def _pick_background():
-    """Возвращает путь к случайной фоновой картинке или None, если папка пуста."""
     if not os.path.isdir(BG_DIR):
         return None
     files = [
@@ -48,19 +47,16 @@ def generate_image(text: str, output_path: str):
         base = Image.open(bg_path).convert("RGB")
         base = ImageOps.fit(base, (W, H), method=Image.LANCZOS)
         img = base.convert("RGBA")
-        # Затемнение, чтобы текст читался
         dark = Image.new("RGBA", (W, H), (0, 0, 0, 120))
         img = Image.alpha_composite(img, dark)
     else:
-        # Запасной вариант, если фоны не загружены
         img = Image.new("RGBA", (W, H), (16, 20, 36, 255))
 
     draw = ImageDraw.Draw(img)
 
     font_title = _load_font(FONT_PATH_BOLD, 54)
-    font_small = _load_font(FONT_PATH_REGULAR, 26)
+    font_small = _load_font(FONT_PATH_REGULAR, 22)
 
-    # Заголовок с лёгкой тенью для читаемости
     title1 = "ПРЕДСКАЗАНИЕ"
     title2 = "на 2027 год 🚗"
     for dx, dy in [(-2, -2), (2, 2), (-2, 2), (2, -2)]:
@@ -71,7 +67,6 @@ def generate_image(text: str, output_path: str):
         draw.text((W // 2 + dx, 250 + dy), title2, font=font_title, fill=(0, 0, 0), anchor="mm")
     draw.text((W // 2, 250), title2, font=font_title, fill=(255, 255, 255), anchor="mm")
 
-    # Подбираем размер под текст
     font_text, lines, _ = _fit_text(draw, text, FONT_PATH_BOLD, W - 160)
     line_height = font_text.size + 26
     total_height = len(lines) * line_height
@@ -83,17 +78,30 @@ def generate_image(text: str, output_path: str):
         draw.text((W // 2, y), line, font=font_text, fill=(255, 255, 255), anchor="mm")
         y += line_height
 
-    # Полупрозрачная плашка + дисклеймер
+    # Дисклеймер в две строки
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     odraw = ImageDraw.Draw(overlay)
-    odraw.rectangle([(0, H - 130), (W, H)], fill=(0, 0, 0, 140))
-    odraw.text(
-        (W // 2, H - 70),
-        "Информация носит развлекательный характер и не должна использоваться для принятия важных жизненных решений",
-        font=font_small,
-        fill=(255, 255, 255, 200),
-        anchor="mm",
-    )
+
+    disclaimer_lines = [
+        "Информация носит развлекательный характер",
+        "и не должна использоваться для принятия важных жизненных решений.",
+    ]
+
+    plate_height = 170
+    odraw.rectangle([(0, H - plate_height), (W, H)], fill=(0, 0, 0, 150))
+
+    line_spacing = 44
+    start_y = H - plate_height // 2 - (len(disclaimer_lines) - 1) * line_spacing // 2
+
+    for i, line in enumerate(disclaimer_lines):
+        odraw.text(
+            (W // 2, start_y + i * line_spacing),
+            line,
+            font=font_small,
+            fill=(255, 255, 255, 210),
+            anchor="mm",
+        )
+
     img = Image.alpha_composite(img, overlay)
 
     img.convert("RGB").save(output_path, "PNG")
