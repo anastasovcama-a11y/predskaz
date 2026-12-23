@@ -89,7 +89,6 @@
         const tg = window.Telegram.WebApp;
         tg.ready();
         tg.expand();
-                alert("tg.version = " + tg.version + "\nisVersionAtLeast 7.8 = " + tg.isVersionAtLeast("7.8"));
 
         let currentImageUrl = "";
         const imgEl = document.getElementById("image");
@@ -115,19 +114,23 @@
         document.getElementById("newBtn").onclick = loadPrediction;
 
         document.getElementById("shareStory").onclick = () => {
-    if (!tg.isVersionAtLeast("7.8") || typeof tg.shareToStory !== "function") {
-        alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
-        return;
-    }
-    tg.shareToStory({
-        media_url: currentImageUrl,
-        text: "Моё предсказание на 2027 год от Cordiant🚗",
-        widget_link: {
-            url: "https://t.me/Predskazcordiant_bot",
-            name: "Получить своё"
-        }
-    });
-};
+            if (!currentImageUrl) {
+                alert("Картинка ещё не загрузилась");
+                return;
+            }
+            if (!tg.isVersionAtLeast("7.8") || typeof tg.shareToStory !== "function") {
+                alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
+                return;
+            }
+            tg.shareToStory({
+                media_url: currentImageUrl,
+                text: "Моё предсказание на 2027 год от Cordiant🚗",
+                widget_link: {
+                    url: "https://t.me/Predskazcordiant_bot",
+                    name: "Получить своё"
+                }
+            });
+        };
 
         document.getElementById("shareChat").onclick = async () => {
             if (!tg.isVersionAtLeast("8.0") || typeof tg.shareMessage !== "function") {
