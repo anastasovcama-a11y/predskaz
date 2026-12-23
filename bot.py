@@ -66,7 +66,11 @@ async def get_prediction():
     filename = f"{uuid.uuid4().hex}.jpg"
     path = os.path.join(GENERATED_DIR, filename)
     await run_in_threadpool(generate_image, text, path)
-    return {"text": text, "image_url": f"/generated/{filename}"}
+       return {
+        "text": text,
+        "image_url": f"/generated/{filename}",
+        "image_url_png": f"/generated/{filename.replace('.jpg', '.png')}"
+    }
 
 
 @app.get("/generated/{filename}")
