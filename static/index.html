@@ -90,7 +90,8 @@
         tg.ready();
         tg.expand();
 
-        let currentImageUrl = "";
+                let currentImageUrl = "";
+        let currentImageUrlPng = "";
         const imgEl = document.getElementById("image");
         const loadingEl = document.getElementById("loading");
 
@@ -101,7 +102,9 @@
                 const res = await fetch("/api/prediction");
                 const data = await res.json();
                 const url = String(window.location.origin + data.image_url);
+                const pngUrl = String(window.location.origin + data.image_url_png);
                 currentImageUrl = url;
+                currentImageUrlPng = pngUrl;
                 imgEl.src = url;
             } catch (e) {
                 console.error(e);
