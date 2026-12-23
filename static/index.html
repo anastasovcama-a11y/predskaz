@@ -113,7 +113,7 @@
                 imgEl.style.opacity = "1";
             }
         }
-        document.getElementById("shareStory").onclick = () => {
+               document.getElementById("shareStory").onclick = () => {
             const mediaUrl = currentImageUrlPng || currentImageUrl;
 
             if (!mediaUrl || typeof mediaUrl !== "string") {
@@ -125,8 +125,14 @@
                 return;
             }
 
-            tg.shareToStory({
-                media_url: mediaUrl
+                        tg.shareToStory({
+                media_url: "https://placehold.co/1080x1920/png"
+            });
+                text: "Моё предсказание на 2027 год от Cordiant🚗",
+                widget_link: {
+                    url: "https://t.me/Predskazcordiant_bot",
+                    name: "Получить своё"
+                }
             });
         };
         document.getElementById("newBtn").onclick = loadPrediction;
