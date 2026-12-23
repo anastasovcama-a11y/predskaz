@@ -1,7 +1,6 @@
 import asyncio
 import os
 import random
-import threading
 import uuid
 
 from fastapi import FastAPI, Request
@@ -14,6 +13,7 @@ from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
 from aiogram.types import WebAppInfo, InlineQueryResultPhoto
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from aiogram.exceptions import TelegramBadRequest
 
 from predictions import PREDICTIONS
 from image_gen import generate_image
@@ -87,14 +87,21 @@ async def prepare_share(payload: dict):
         caption="Моё предсказание на 2027 год 🚗"
     )
 
-    prepared = await bot.save_prepared_inline_message(
-        user_id=int(user_id),
-        result=result,
-        allow_user_chats=True,
-        allow_group_chats=True,
-        allow_bot_chats=False,
-    )
-    return {"prepared_message_id": prepared.id}
+    try:
+        prepared = await bot.save_prepared_inline_message(
+            user_id=int(user_id),
+            result=result,
+            allow_user_chats=True,
+            allow_group_chats=True,
+            allow_bot_chats=False,
+        )
+        return {"prepared_message_id": prepared.id}
+    except TelegramBadRequest as e:
+        if "USER_ID_INVALID" in str(e):
+            return {"error": "need_bot", "detail": "Сначала нажмите /start в боте"}
+        return {"error": "telegram_error", "detail": str(e)}
+    except Exception as e:
+        return {"error": "unknown", "detail": str(e)}
 
 
 @dp.message(Command("start"))
@@ -108,16 +115,15 @@ async def start(message):
     )
 
 
-def run_server():
-    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="info")
-
-
 async def main():
-    threading.Thread(target=run_server, daemon=True).start()
-    await dp.start_polling(bot)
+    print("aiogram version:", __import__("aiogram").__version__, flush=True)
+    config = uvicorn.Config(app, host="0.0.0.0", port=PORT, log_level="info")
+    server = uvicorn.Server(config)
+    await asyncio.gather(
+        server.serve(),
+        dp.start_polling(bot),
+    )
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
 if __name__ == "__main__":
     asyncio.run(main())
