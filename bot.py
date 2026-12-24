@@ -16,6 +16,7 @@ from aiogram.types import (
     InlineQueryResultPhoto,
     InlineKeyboardMarkup,
     InlineKeyboardButton,
+    FSInputFile,
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from aiogram.exceptions import TelegramBadRequest
@@ -136,6 +137,36 @@ async def prepare_share(payload: dict):
     except TelegramBadRequest as e:
         if "USER_ID_INVALID" in str(e):
             return {"error": "need_bot", "detail": "Сначала нажмите /start в боте"}
+        return {"error": "telegram_error", "detail": str(e)}
+    except Exception as e:
+        return {"error": "unknown", "detail": str(e)}
+
+
+@app.post("/api/send_story")
+async def send_story(payload: dict):
+    image_url = payload.get("image_url", "")
+    user_id = payload.get("user_id")
+
+    if not image_url or not user_id:
+        return {"error": "missing image_url or user_id"}
+
+    filename = image_url.rsplit("/", 1)[-1]
+    path = os.path.join(GENERATED_DIR, filename)
+
+    if not os.path.exists(path):
+        return {"error": "file_not_found", "detail": path}
+
+    try:
+        await bot.send_photo(
+            chat_id=int(user_id),
+            photo=FSInputFile(path),
+            caption=(
+                "📤 Нажми на фото → «Поделиться» → «История»\n"
+                "Моё предсказание на 2027 год 🚗"
+            ),
+        )
+        return {"ok": True}
+    except TelegramBadRequest as e:
         return {"error": "telegram_error", "detail": str(e)}
     except Exception as e:
         return {"error": "unknown", "detail": str(e)}
