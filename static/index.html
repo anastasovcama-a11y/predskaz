@@ -91,7 +91,6 @@
         tg.expand();
 
         let currentImageUrl = "";
-        let currentImageUrlPng = "";
         const imgEl = document.getElementById("image");
         const loadingEl = document.getElementById("loading");
 
@@ -102,9 +101,7 @@
                 const res = await fetch("/api/prediction");
                 const data = await res.json();
                 const url = String(window.location.origin + data.image_url);
-                const pngUrl = String(window.location.origin + data.image_url_png);
                 currentImageUrl = url;
-                currentImageUrlPng = pngUrl;
                 imgEl.src = url;
             } catch (e) {
                 console.error(e);
@@ -116,28 +113,31 @@
 
         document.getElementById("newBtn").onclick = loadPrediction;
 
-        document.getElementById("shareStory").onclick = () => {
-            const mediaUrl = currentImageUrlPng || currentImageUrl;
-
-            if (!mediaUrl || typeof mediaUrl !== "string") {
-                alert("Картинка ещё не загрузилась");
-                return;
-            }
-
-            alert("mediaUrl = " + mediaUrl + "\ntype = " + typeof mediaUrl);
-
-            if (!tg.isVersionAtLeast("7.8") || typeof tg.shareToStory !== "function") {
-                alert("Обновите Telegram до версии 7.8+, чтобы выложить в историю");
+        document.getElementById("shareStory").onclick = async () => {
+            const userId = tg.initDataUnsafe?.user?.id;
+            if (!userId) {
+                alert("Не удалось определить пользователя");
                 return;
             }
 
             try {
-                tg.shareToStory({
-                    media_url: mediaUrl,
-                    text: "Моё предсказание на 2027 год от Cordiant🚗"
+                const res = await fetch("/api/send_story", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        image_url: currentImageUrl,
+                        user_id: userId
+                    })
                 });
+                const data = await res.json();
+                if (data.ok) {
+                    tg.close();
+                } else {
+                    alert("Не удалось отправить фото в чат: " + (data.detail || data.error || "неизвестная ошибка"));
+                }
             } catch (e) {
-                alert("Ошибка shareToStory: " + e.message);
+                console.error(e);
+                alert("Ошибка при отправке фото в чат");
             }
         };
 
