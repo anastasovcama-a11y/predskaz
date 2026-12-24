@@ -58,7 +58,7 @@ def generate_image(text: str, output_path: str):
     font_small = _load_font(FONT_PATH_REGULAR, 22)
 
     title1 = "ПРЕДСКАЗАНИЕ"
-       title2 = "на 2027 год ⚑"
+    title2 = "на 2027 год ⚑"
     for dx, dy in [(-2, -2), (2, 2), (-2, 2), (2, -2)]:
         draw.text((W // 2 + dx, 170 + dy), title1, font=font_title, fill=(0, 0, 0), anchor="mm")
     draw.text((W // 2, 170), title1, font=font_title, fill=(255, 220, 120), anchor="mm")
