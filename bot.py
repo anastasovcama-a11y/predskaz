@@ -183,9 +183,19 @@ async def start(message: types.Message):
     )
 
 
+@dp.message()
+async def fallback_handler(message: types.Message):
+    await message.answer(
+        "Не понял команду. Нажми /start или кнопку меню, чтобы получить предсказание 🚗"
+    )
+
+
 async def main():
     print("BOT.PY STARTED", flush=True)
     print("aiogram version:", __import__("aiogram").__version__, flush=True)
+
+    await bot.delete_webhook(drop_pending_updates=True)
+
     config = uvicorn.Config(app, host="0.0.0.0", port=PORT, log_level="info")
     server = uvicorn.Server(config)
     await asyncio.gather(
